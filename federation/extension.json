@@ -1,0 +1,5 @@
+{
+  "key": "inventory",
+  "route": "/inventory",
+  "port": 3014
+}

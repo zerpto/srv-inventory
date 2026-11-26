@@ -1,0 +1,65 @@
+# The manifest of the inventory extension. app/manifest.yaml/route.ts serves it at /manifest.yaml
+# after filling the placeholders: route comes from extension.json, version from package.json,
+# remote from EXTENSION_URL, expose and shared from @zerpto/ui. The extension key is written out
+# here and must match `key` in extension.json.
+# `inventory` is first-party and not a core extension (`CORE_KEYS` in IAM): it is registered with
+# this address and approved once, and each company can then enable or disable it. Nothing
+# registers it yet.
+# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
+key: inventory
+name: Inventory
+description: Items, warehouses, stock and stock reports.
+version: "${version}"
+core_api: "^1"
+requires:
+  services: []
+  grpc: []
+  topics: []
+  permissions: []
+backend:
+  publishes: []
+  # `inventory.{resource}.{action}`; keep in step with remote/permissions.ts.
+  permissions:
+    - { key: "items.read", kind: read, minimum_plan: free, description: "View items." }
+    - { key: "items.manage", kind: write, minimum_plan: free, description: "Create, change and archive items." }
+    - { key: "warehouses.read", kind: read, minimum_plan: paid, description: "View warehouses." }
+    - { key: "warehouses.manage", kind: write, minimum_plan: paid, description: "Create, change and archive warehouses." }
+    - { key: "stock.read", kind: read, minimum_plan: paid, description: "View stock on hand and stock movements." }
+    - { key: "adjustments.read", kind: read, minimum_plan: paid, description: "View stock adjustments." }
+    - { key: "adjustments.manage", kind: write, minimum_plan: paid, description: "Create and post stock adjustments." }
+    - { key: "transfers.read", kind: read, minimum_plan: paid, description: "View stock transfers." }
+    - { key: "transfers.manage", kind: write, minimum_plan: paid, description: "Create and post stock transfers." }
+    - { key: "settings.read", kind: read, minimum_plan: paid, description: "View the inventory settings." }
+    - { key: "settings.manage", kind: write, minimum_plan: paid, description: "Change the inventory settings." }
+    - { key: "reports.read", kind: read, minimum_plan: paid, description: "View the stock card and inventory valuation reports." }
+frontend:
+  mode: module-federation
+  remote: ${remote}
+  expose: ${expose}
+  shared: ${shared}
+  menu:
+    - key: items
+      group: catalog
+      order: 10
+      icon: cube
+      label: { en: Items, id: Barang & jasa }
+      route: ${route}/items
+      create_route: ${route}/items/new
+      permission: items.read
+    - key: overview
+      # One of: sales, purchases, inventory, accounting, tax-assets, catalog.
+      group: inventory
+      order: 10
+      # An icon name in web.app/src/components/app/menu-icons.ts.
+      icon: cube
+      label: { en: Overview, id: Ringkasan }
+      route: ${route}
+      permission: stock.read
+    - key: warehouses
+      group: inventory
+      order: 20
+      icon: home-modern
+      label: { en: Warehouses, id: Gudang }
+      route: ${route}/warehouses
+      create_route: ${route}/warehouses/new
+      permission: warehouses.read
