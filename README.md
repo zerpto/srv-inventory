@@ -26,7 +26,7 @@ To build on local bases instead, build them from `infra.container` (`docker buil
 | Build argument | Default | |
 | --- | --- | --- |
 | `PRODUCTION` | `false` | `true`: fully optimised binary (fat LTO, size), slower to compile. Leave it off for development and testing |
-| `BUILDER_IMAGE` | `ghcr.io/zerpto/baseimg-builder:0.1.0` | The base image of the build stages |
+| `BUILDER_IMAGE` | `ghcr.io/zerpto/baseimg-builder:0.1.1` | The base image of the build stages |
 | `RUNTIME_IMAGE` | `ghcr.io/zerpto/baseimg-runtime:0.1.0` | The base image of the final image |
 | `BUILD_SHA` | | Commit id, compiled into the app's version and the Sentry release |
 | `HTTP_PORT`, `GRPC_PORT`, `FRONTEND_PORT` | `4014`, `5014`, `3014` | The image's default ports |

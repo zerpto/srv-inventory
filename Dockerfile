@@ -51,6 +51,9 @@ ARG PRODUCTION
 ARG BUILD_SHA
 
 COPY service/ /src/${SERVICE}/service/
+# The extension manifest, which a service may compile into its binary (include_str! of
+# ../federation/manifest.yaml); the others ignore it.
+COPY federation/manifest.yaml /src/${SERVICE}/federation/
 WORKDIR /src/${SERVICE}/service
 
 # The profile, CARGO_TARGET_DIR and sccache come from the base; zerpto-cargo-build reads PRODUCTION.
