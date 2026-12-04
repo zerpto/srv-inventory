@@ -141,6 +141,7 @@ pub async fn create(
     ValidatedJson(body): ValidatedJson<CreateItemRequest>,
 ) -> ApiResult {
     let tenant_id = authorize(&session, &ctx, &MANAGE).await?;
+    body.check_type()?;
 
     let caller = tenant_id.to_string();
     let key = IdempotencyKey::from_headers(&headers, "inventory.items", &caller)?;
@@ -197,6 +198,7 @@ pub async fn update(
     ValidatedJson(body): ValidatedJson<UpdateItemRequest>,
 ) -> ApiResult {
     let tenant_id = authorize(&session, &ctx, &MANAGE).await?;
+    body.check_type()?;
     let item = find(&ctx, tenant_id, &id).await?;
     let currency = currency_for(&ctx, tenant_id, body.sends_price()).await?;
     let item = item

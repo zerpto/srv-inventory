@@ -5,7 +5,10 @@ use uuid::Uuid;
 use validator::{Validate, ValidationError};
 use zerpto_core::{
     helpers::{non_blank, parse_amount},
-    http::{filters::QueryParam, ids::ApiIds, nullable::Nullable, problem::Problem},
+    http::{
+        envelope::ErrorDetail, filters::QueryParam, ids::ApiIds, nullable::Nullable,
+        problem::Problem,
+    },
     validation::failure,
 };
 
@@ -31,10 +34,13 @@ fn check_sku(value: &str) -> Result<(), ValidationError> {
     }
 }
 
-fn check_type(value: &str) -> Result<(), ValidationError> {
-    ItemType::parse(value)
-        .map(|_| ())
-        .ok_or_else(|| failure("invalid_type", "Type must be `goods` or `service`."))
+fn check_type(value: &str) -> Result<(), Problem> {
+    ItemType::parse(value).map(|_| ()).ok_or_else(|| {
+        Problem::validation(vec![ErrorDetail {
+            field: Some("type".to_string()),
+            message: "Type must be `goods` or `service`.".to_string(),
+        }])
+    })
 }
 
 /// The name of a unit that must be given.
@@ -262,7 +268,8 @@ pub struct CreateItemRequest {
     pub name: String,
     #[serde(default)]
     pub description: Option<String>,
-    #[validate(custom(function = "check_type"))]
+    /// Checked by [`CreateItemRequest::check_type`], not by the derive: the
+    /// derive would name the field `kind` in the error.
     #[serde(rename = "type")]
     #[ts(rename = "type")]
     pub kind: String,
@@ -295,6 +302,16 @@ pub struct CreateItemRequest {
 }
 
 impl CreateItemRequest {
+    /// The `type` must be `goods` or `service`. Named `type` in the error,
+    /// which the validator derive cannot do for the renamed field.
+    ///
+    /// # Errors
+    ///
+    /// `422` naming `type`.
+    pub fn check_type(&self) -> Result<(), Problem> {
+        check_type(&self.kind)
+    }
+
     /// Whether the item or one of its units has a price, so the tenant's base
     /// currency is needed.
     #[must_use]
@@ -346,7 +363,7 @@ pub struct UpdateItemRequest {
     #[serde(default)]
     #[ts(optional, type = "string | null")]
     pub description: Nullable<String>,
-    #[validate(custom(function = "check_type"))]
+    /// Checked by [`UpdateItemRequest::check_type`], see [`CreateItemRequest`].
     #[serde(default, rename = "type")]
     #[ts(rename = "type")]
     pub kind: Option<String>,
@@ -384,6 +401,16 @@ pub struct UpdateItemRequest {
 }
 
 impl UpdateItemRequest {
+    /// A given `type` must be `goods` or `service`; see
+    /// [`CreateItemRequest::check_type`].
+    ///
+    /// # Errors
+    ///
+    /// `422` naming `type`.
+    pub fn check_type(&self) -> Result<(), Problem> {
+        self.kind.as_deref().map_or(Ok(()), check_type)
+    }
+
     /// Whether the change sets a price on the item or on one of its units, so
     /// the tenant's base currency is needed. Clearing a price does not.
     #[must_use]
