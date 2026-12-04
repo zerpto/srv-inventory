@@ -25,8 +25,10 @@ async fn update_renames_moves_and_keeps_the_code() {
             "PATCH",
             &path,
             token,
-            Some(json!({"name": "Gudang Pusat", "code": "OTHER", "status": "archived",
-                "address": {"region_id": format!("reg-{DISTRICT}"), "line1": "Jl. Baru 1"}})),
+            Some(
+                json!({"name": "Gudang Pusat", "code": "OTHER", "status": "archived",
+                "address": {"region_id": format!("reg-{DISTRICT}"), "line1": "Jl. Baru 1"}}),
+            ),
             None,
         )
         .await;
@@ -58,8 +60,7 @@ async fn update_renames_moves_and_keeps_the_code() {
             json!({"address": {"region_id": format!("reg-{PROVINCE}")}}),
             json!({"address": {"line1": "x"}}),
         ] {
-            let (status, resp) =
-                call(&request, "PATCH", &path, token, Some(body), None).await;
+            let (status, resp) = call(&request, "PATCH", &path, token, Some(body), None).await;
             assert_eq!(status, 422, "{resp}");
         }
         let unknown = format!("{WAREHOUSES}/whs-00000000-0000-0000-0000-000000000000");

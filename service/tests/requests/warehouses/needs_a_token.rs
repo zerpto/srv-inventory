@@ -12,7 +12,11 @@ async fn every_warehouse_endpoint_needs_a_token() {
         let one = format!("{WAREHOUSES}/whs-00000000-0000-0000-0000-000000000000");
         assert_eq!(request.get(WAREHOUSES).await.status_code(), 401);
         assert_eq!(
-            request.post(WAREHOUSES).json(&json!({})).await.status_code(),
+            request
+                .post(WAREHOUSES)
+                .json(&json!({}))
+                .await
+                .status_code(),
             401
         );
         assert_eq!(request.get(&one).await.status_code(), 401);

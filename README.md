@@ -26,7 +26,7 @@ To build on local bases instead, build them from `infra.container` (`docker buil
 | Build argument | Default | |
 | --- | --- | --- |
 | `PRODUCTION` | `false` | `true`: fully optimised binary (fat LTO, size), slower to compile. Leave it off for development and testing |
-| `BUILDER_IMAGE` | `ghcr.io/zerpto/baseimg-builder:0.1.0` | The base image of the build stages |
+| `BUILDER_IMAGE` | `ghcr.io/zerpto/baseimg-builder:0.1.1` | The base image of the build stages |
 | `RUNTIME_IMAGE` | `ghcr.io/zerpto/baseimg-runtime:0.1.0` | The base image of the final image |
 | `BUILD_SHA` | | Commit id, compiled into the app's version and the Sentry release |
 | `HTTP_PORT`, `GRPC_PORT`, `FRONTEND_PORT` | `4014`, `5014`, `3014` | The image's default ports |
@@ -75,6 +75,12 @@ Install it (for example `brew install commitizen`) and enable the hook once per 
 git config core.hooksPath .githooks
 ```
 
-`cz bump` raises the version in [`.cz.toml`](.cz.toml), `service/Cargo.toml` and `federation/package.json`, commits
-and tags it. It does not update `service/Cargo.lock`: refresh the lockfile with Cargo and commit it before releasing,
-or the `--locked` image build fails.
+The repository has one version, in `federation/package.json`, `service/Cargo.toml`, `service/migration/Cargo.toml` and
+`service/Cargo.lock` (the manifest takes it from `package.json`). `python3 scripts/version.py set 0.2.0` writes all of
+them and `python3 scripts/version.py check` fails if they differ.
+
+On GitHub, run the workflow [Set Version](.github/workflows/version.yaml) with the new version: it opens a pull
+request on `main` from `release/v<version>`. Merging it makes [Tag Version](.github/workflows/tag.yaml) push the tag
+`v<version>`. The tag builds no image; publish the release for that (above). The repository setting "Allow GitHub
+Actions to create and approve pull requests" must be on, and CI does not start on that pull request by itself (close
+and reopen it).

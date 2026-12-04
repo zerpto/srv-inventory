@@ -38,7 +38,11 @@ async fn unknown_foreign_and_malformed_ids_are_not_found() {
         (tenant, String::new()),
     ] {
         let response = ask(db, &tenant, &id).await;
-        assert_eq!(response.status(), WarehouseStatus::NotFound, "{tenant} {id}");
+        assert_eq!(
+            response.status(),
+            WarehouseStatus::NotFound,
+            "{tenant} {id}"
+        );
         assert!(response.warehouse.is_none());
     }
 }

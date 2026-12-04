@@ -14,10 +14,8 @@ use crate::requests::support::{token_for, AuthorizationStub};
 async fn a_price_of_a_tenant_iam_does_not_know_is_refused() {
     request::<App, _, _>(|request, ctx| async move {
         let user = Uuid::now_v7();
-        let _iam = AuthorizationStub::with_tenants(
-            &[(user, &["zerpto.inventory.items.manage"])],
-            &[],
-        );
+        let _iam =
+            AuthorizationStub::with_tenants(&[(user, &["zerpto.inventory.items.manage"])], &[]);
         let token = token_for(&ctx, user, Uuid::now_v7());
 
         let mut priced = simple("S-1", "Barang 1");

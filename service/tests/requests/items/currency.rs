@@ -54,7 +54,10 @@ async fn prices_must_be_in_the_base_currency() {
         .await;
         assert_eq!(status, 422);
         let (_, got) = call(&request, "GET", &path, token, None, None).await;
-        assert!(got["data"].get("purchase_price").is_none(), "nothing changed");
+        assert!(
+            got["data"].get("purchase_price").is_none(),
+            "nothing changed"
+        );
     })
     .await;
 }

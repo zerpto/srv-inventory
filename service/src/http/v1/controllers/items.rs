@@ -32,7 +32,10 @@ use crate::{
 
 /// Reading items needs either permission. The keys are the ones inventory's
 /// manifest declares (`../federation/manifest.yaml`).
-const READ: [&str; 2] = ["zerpto.inventory.items.read", "zerpto.inventory.items.manage"];
+const READ: [&str; 2] = [
+    "zerpto.inventory.items.read",
+    "zerpto.inventory.items.manage",
+];
 /// Changing items needs `zerpto.inventory.items.manage`.
 const MANAGE: [&str; 1] = ["zerpto.inventory.items.manage"];
 
@@ -138,6 +141,7 @@ pub async fn create(
     ValidatedJson(body): ValidatedJson<CreateItemRequest>,
 ) -> ApiResult {
     let tenant_id = authorize(&session, &ctx, &MANAGE).await?;
+    body.check_type()?;
 
     let caller = tenant_id.to_string();
     let key = IdempotencyKey::from_headers(&headers, "inventory.items", &caller)?;
@@ -152,14 +156,10 @@ pub async fn create(
     }
 
     let currency = currency_for(&ctx, tenant_id, body.sends_price()).await?;
-    let item = items::Model::create_in_tenant(
-        &ctx.db,
-        tenant_id,
-        body.into_domain(),
-        currency.as_deref(),
-    )
-    .await?
-    .map_err(|err| item_problem(&err))?;
+    let item =
+        items::Model::create_in_tenant(&ctx.db, tenant_id, body.into_domain(), currency.as_deref())
+            .await?
+            .map_err(|err| item_problem(&err))?;
     if let Some(key) = &key {
         key.remember(&ctx, &item.id.to_string()).await?;
     }
@@ -198,6 +198,7 @@ pub async fn update(
     ValidatedJson(body): ValidatedJson<UpdateItemRequest>,
 ) -> ApiResult {
     let tenant_id = authorize(&session, &ctx, &MANAGE).await?;
+    body.check_type()?;
     let item = find(&ctx, tenant_id, &id).await?;
     let currency = currency_for(&ctx, tenant_id, body.sends_price()).await?;
     let item = item

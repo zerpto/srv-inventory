@@ -56,8 +56,7 @@ async fn permissions_and_tenant_isolation() {
         // `.manage` alone reads and writes, but only in its own tenant, where
         // the same code is free.
         let manager_token = token_for(&ctx, manager, Uuid::now_v7());
-        let (status, list) =
-            call(&request, "GET", WAREHOUSES, &manager_token, None, None).await;
+        let (status, list) = call(&request, "GET", WAREHOUSES, &manager_token, None, None).await;
         assert_eq!(status, 200);
         assert_eq!(list["meta"]["pagination"]["total_items"], 0);
         add(
