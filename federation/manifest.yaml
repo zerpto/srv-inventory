@@ -39,22 +39,22 @@ frontend:
   shared: ${shared}
   menu:
     - key: items
-      group: catalog
+      group: inventory
       order: 10
       icon: cube
       label: { en: Items, id: Barang & jasa }
       route: ${route}/items
       create_route: ${route}/items/new
       permission: items.read
-    - key: overview
-      # One of: sales, purchases, inventory, accounting, tax-assets, catalog.
-      group: inventory
-      order: 10
-      # An icon name in web.app/src/components/app/menu-icons.ts.
-      icon: cube
-      label: { en: Overview, id: Ringkasan }
-      route: ${route}
-      permission: stock.read
+    # - key: overview
+    #   # One of: sales, purchases, inventory, accounting, tax-assets, catalog.
+    #   group: inventory
+    #   order: 10
+    #   # An icon name in web.app/src/components/app/menu-icons.ts.
+    #   icon: cube
+    #   label: { en: Overview, id: Ringkasan }
+    #   route: ${route}
+    #   permission: stock.read
     - key: warehouses
       group: inventory
       order: 20
