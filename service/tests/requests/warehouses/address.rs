@@ -52,8 +52,7 @@ async fn the_address_comes_from_a_region_or_is_typed_by_hand() {
 
         // Reading stored addresses asks reference-data nothing.
         drop(regions);
-        let (status, list) =
-            call(&request, "GET", WAREHOUSES, &owner.token, None, None).await;
+        let (status, list) = call(&request, "GET", WAREHOUSES, &owner.token, None, None).await;
         assert_eq!(status, 200, "{list}");
         assert_eq!(list["data"][0]["address"]["region_id"], district);
         assert_eq!(list["data"][1]["address"]["country"], "SG");

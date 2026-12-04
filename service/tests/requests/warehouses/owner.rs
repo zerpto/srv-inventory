@@ -16,7 +16,10 @@ impl Owner {
         let (user, tenant) = (Uuid::now_v7(), Uuid::now_v7());
         let authorization = AuthorizationStub::start(&[(
             user,
-            &["zerpto.inventory.warehouses.read", "zerpto.inventory.warehouses.manage"],
+            &[
+                "zerpto.inventory.warehouses.read",
+                "zerpto.inventory.warehouses.manage",
+            ],
         )]);
         Self {
             token: token_for(ctx, user, tenant),

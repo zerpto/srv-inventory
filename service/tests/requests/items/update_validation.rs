@@ -48,8 +48,7 @@ async fn update_validates_the_final_item() {
                 422,
             ),
         ] {
-            let (got, resp) =
-                call(&request, "PATCH", &path, token, Some(body.clone()), None).await;
+            let (got, resp) = call(&request, "PATCH", &path, token, Some(body.clone()), None).await;
             assert_eq!(got, status, "{body}: {resp}");
         }
         // Keeping its own SKU is not a clash; stock can be switched off with the type.

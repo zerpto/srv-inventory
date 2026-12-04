@@ -24,7 +24,10 @@ fn check_sku(value: &str) -> Result<(), ValidationError> {
     if (1..=SKU_MAX_LENGTH).contains(&value.trim().chars().count()) {
         Ok(())
     } else {
-        Err(failure("invalid_sku", "SKU must be 1 to 64 characters long."))
+        Err(failure(
+            "invalid_sku",
+            "SKU must be 1 to 64 characters long.",
+        ))
     }
 }
 

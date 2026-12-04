@@ -40,7 +40,12 @@ async fn unknown_foreign_and_malformed_ids_are_left_out() {
     let (tenant, id) = (tenant.to_string(), item.id.to_string());
     let stranger = Uuid::now_v7().to_string();
 
-    let ids = [id.clone(), stranger.clone(), format!("itm-{id}"), String::new()];
+    let ids = [
+        id.clone(),
+        stranger.clone(),
+        format!("itm-{id}"),
+        String::new(),
+    ];
     let response = ask(db, &tenant, &ids).await.unwrap().into_inner();
     assert_eq!(response.items.len(), 1);
     assert_eq!(response.items[0].item_id, id);

@@ -4,9 +4,7 @@ use zerpto_core::{
     grpc::{health::HealthService, pb::health_v1::health_server::HealthServer},
     settings::CoreSettings,
 };
-use zerpto_proto::inventory::v1::{
-    items_server::ItemsServer, warehouses_server::WarehousesServer,
-};
+use zerpto_proto::inventory::v1::{items_server::ItemsServer, warehouses_server::WarehousesServer};
 
 use super::{items::ItemsService, warehouses::WarehousesService};
 

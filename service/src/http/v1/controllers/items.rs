@@ -32,7 +32,10 @@ use crate::{
 
 /// Reading items needs either permission. The keys are the ones inventory's
 /// manifest declares (`../federation/manifest.yaml`).
-const READ: [&str; 2] = ["zerpto.inventory.items.read", "zerpto.inventory.items.manage"];
+const READ: [&str; 2] = [
+    "zerpto.inventory.items.read",
+    "zerpto.inventory.items.manage",
+];
 /// Changing items needs `zerpto.inventory.items.manage`.
 const MANAGE: [&str; 1] = ["zerpto.inventory.items.manage"];
 
@@ -152,14 +155,10 @@ pub async fn create(
     }
 
     let currency = currency_for(&ctx, tenant_id, body.sends_price()).await?;
-    let item = items::Model::create_in_tenant(
-        &ctx.db,
-        tenant_id,
-        body.into_domain(),
-        currency.as_deref(),
-    )
-    .await?
-    .map_err(|err| item_problem(&err))?;
+    let item =
+        items::Model::create_in_tenant(&ctx.db, tenant_id, body.into_domain(), currency.as_deref())
+            .await?
+            .map_err(|err| item_problem(&err))?;
     if let Some(key) = &key {
         key.remember(&ctx, &item.id.to_string()).await?;
     }

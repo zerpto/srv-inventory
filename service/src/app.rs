@@ -21,7 +21,9 @@ use zerpto_core::{
 };
 
 use crate::{
-    events::subscriptions::subscriptions, http, initializers::grpc::GrpcServer,
+    events::subscriptions::subscriptions,
+    http,
+    initializers::grpc::GrpcServer,
     models::{items, warehouses},
     workers::downloader::DownloadWorker,
 };
