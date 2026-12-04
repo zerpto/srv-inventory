@@ -1,9 +1,8 @@
 name: CI
 on:
-  push:
-    branches:
-      - master
-      - main
+  # push:
+  #   branches:
+  #     - main
   pull_request:
 
 # The Rust project lives in service/.
@@ -48,6 +47,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - name: Setup Rust cache

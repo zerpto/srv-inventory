@@ -75,6 +75,12 @@ Install it (for example `brew install commitizen`) and enable the hook once per 
 git config core.hooksPath .githooks
 ```
 
-`cz bump` raises the version in [`.cz.toml`](.cz.toml), `service/Cargo.toml` and `federation/package.json`, commits
-and tags it. It does not update `service/Cargo.lock`: refresh the lockfile with Cargo and commit it before releasing,
-or the `--locked` image build fails.
+The repository has one version, in `federation/package.json`, `service/Cargo.toml`, `service/migration/Cargo.toml` and
+`service/Cargo.lock` (the manifest takes it from `package.json`). `python3 scripts/version.py set 0.2.0` writes all of
+them and `python3 scripts/version.py check` fails if they differ.
+
+On GitHub, run the workflow [Set Version](.github/workflows/version.yaml) with the new version: it opens a pull
+request on `main` from `release/v<version>`. Merging it makes [Tag Version](.github/workflows/tag.yaml) push the tag
+`v<version>`. The tag builds no image; publish the release for that (above). The repository setting "Allow GitHub
+Actions to create and approve pull requests" must be on, and CI does not start on that pull request by itself (close
+and reopen it).
