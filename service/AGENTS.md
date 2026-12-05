@@ -81,7 +81,7 @@ the token: ask the IAM service over gRPC. `auth.jwt.secret` comes from
 
 ## Permission keys
 
-Declared in [`../federation/manifest.yaml`](../federation/manifest.yaml), which IAM reads when the
+Declared in [`../manifest.yaml`](../manifest.yaml), which IAM reads when the
 extension is registered. A new key goes there first. A read is allowed by either key of its
 resource, a change by `.manage` only.
 
@@ -247,8 +247,8 @@ re-implement them per service.
 
 ### Release build
 - `../.github/workflows/ci.yaml` checks `service/` (format, clippy, tests).
-- `../.github/workflows/release-build.yaml` runs when a GitHub release is
-  published: it builds `../Dockerfile` (backend and frontend in one image) and
+- `../.github/workflows/release-build.yaml` runs for the tag that `tag.yaml` pushes (or when a GitHub release is
+  published by hand): it builds `../Dockerfile` (backend and frontend in one image) and
   pushes `ghcr.io/<owner>/inventory`. The tag must be a version (`v1.2.3`).
 - The image builds with `--locked` and `--frozen-lockfile`: keep `Cargo.lock` and
   `../federation/pnpm-lock.yaml` up to date.

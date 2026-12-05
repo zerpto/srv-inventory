@@ -1,15 +1,18 @@
-# The manifest of the inventory extension. app/manifest.yaml/route.ts serves it at /manifest.yaml
-# after filling the placeholders: route comes from extension.json, version from package.json,
-# remote from EXTENSION_URL, expose and shared from @zerpto/ui. The extension key is written out
-# here and must match `key` in extension.json.
+# The manifest of the inventory extension, the only copy.
+# Served by the backend at GET /manifest.yaml (service/src/http/manifest.rs, which compiles this file
+# in). Only `remote` is filled, when the request is served: with EXTENSION_URL plus
+# /mf/mf-manifest.json. Everything else is written out here. `version` is set by scripts/version.py
+# with the rest of the repository's version, and `expose` and `shared` follow SHARED_DEPENDENCIES in
+# @zerpto/ui (web.ui/src/federation.js).
+# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
 # `inventory` is first-party and not a core extension (`CORE_KEYS` in IAM): it is registered with
 # this address and approved once, and each company can then enable or disable it. Nothing
-# registers it yet.
-# Shape and checks: srv.iam/service/src/extensions/manifest.rs and manifest_check.rs.
+# registers it yet. The menu routes start with `route` in federation/extension.json: keep the two
+# the same.
 key: inventory
 name: Inventory
 description: Items, warehouses, stock and stock reports.
-version: "${version}"
+version: "0.1.1"
 core_api: "^1"
 requires:
   services: []
@@ -35,16 +38,16 @@ backend:
 frontend:
   mode: module-federation
   remote: ${remote}
-  expose: ${expose}
-  shared: ${shared}
+  expose: ./Routes
+  shared: {"react": "^19.2.0", "react/jsx-runtime": "^19.2.0", "react/jsx-dev-runtime": "^19.2.0", "react-dom": "^19.2.0", "react-dom/client": "^19.2.0", "@headlessui/react": "^2.2.0", "@zerpto/ui": "^0.1.0"}
   menu:
     - key: items
       group: inventory
       order: 10
       icon: cube
       label: { en: Items, id: Barang & jasa }
-      route: ${route}/items
-      create_route: ${route}/items/new
+      route: /inventory/items
+      create_route: /inventory/items/new
       permission: items.read
     # - key: overview
     #   # One of: sales, purchases, inventory, accounting, tax-assets, catalog.
@@ -53,13 +56,13 @@ frontend:
     #   # An icon name in web.app/src/components/app/menu-icons.ts.
     #   icon: cube
     #   label: { en: Overview, id: Ringkasan }
-    #   route: ${route}
+    #   route: /inventory
     #   permission: stock.read
     - key: warehouses
       group: inventory
       order: 20
       icon: home-modern
       label: { en: Warehouses, id: Gudang }
-      route: ${route}/warehouses
-      create_route: ${route}/warehouses/new
+      route: /inventory/warehouses
+      create_route: /inventory/warehouses/new
       permission: warehouses.read

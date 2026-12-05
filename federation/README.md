@@ -39,7 +39,7 @@ One **Next.js 16** app serves everything on **one port, 3014**:
 | URL                                         | What                                                |
 | ------------------------------------------- | --------------------------------------------------- |
 | <http://localhost:3014/>                    | Index page listing these URLs                       |
-| <http://localhost:3014/manifest.yaml>       | The extension's manifest                            |
+| <http://localhost:4014/manifest.yaml>       | The extension's manifest                            |
 | <http://localhost:3014/mf/mf-manifest.json> | Module Federation manifest, the manifest's `remote` |
 | `http://localhost:3014/mf/static/...`       | Remote entry, chunks and stylesheets                |
 
@@ -95,7 +95,7 @@ read when the server starts (no rebuild needed):
 
 | Variable        | Default                   | What                                                           |
 | --------------- | ------------------------- | -------------------------------------------------------------- |
-| `EXTENSION_URL` | `http://localhost:<port>` | Public address of this app; builds the URLs in `manifest.yaml` |
+| `EXTENSION_URL` | `http://localhost:<port>` | Public address of this app. The backend reads it too, for the manifest's `remote` |
 | `WEB_APP_URL`   | `http://localhost:3000`   | The one origin allowed (CORS) to load the remote               |
 
 ## How the web app finds it
@@ -111,7 +111,7 @@ IAM=http://localhost:4001
 # 1. Register (platform operator). Note `data.id` in the answer.
 curl -X POST "$IAM/v1/iam/extensions" \
   -H "X-Platform-Key: $PLATFORM_API_KEY" -H "Content-Type: application/json" \
-  -d '{"manifest_url":"http://localhost:3014/manifest.yaml"}'
+  -d '{"manifest_url":"http://localhost:4014/manifest.yaml"}'
 
 # 2. Approve (platform operator).
 curl -X POST "$IAM/v1/iam/extensions/$ID/approve" -H "X-Platform-Key: $PLATFORM_API_KEY"
@@ -132,10 +132,8 @@ change.
 
 ```
 extension.json              key (also written in manifest.yaml), route, port
-manifest.yaml               manifest template (${route}, ${remote} ...); key written out
-app/manifest.yaml/          fills and serves it
 app/page.tsx                index page
-proxy.ts                    CORS for /manifest.yaml and /mf/*
+proxy.ts                    CORS for /mf/*
 lib/config.ts               public URL and web app origin
 rsbuild.config.ts           builds remote/ into public/mf/, or the standalone mock host
 scripts/run.mjs             runs the processes of pnpm dev and pnpm start

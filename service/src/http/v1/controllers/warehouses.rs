@@ -36,7 +36,7 @@ use crate::{
 };
 
 /// Reading warehouses needs either permission. The keys are the ones
-/// inventory's manifest declares (`../federation/manifest.yaml`).
+/// inventory's manifest declares (`../manifest.yaml`).
 const READ: [&str; 2] = [
     "zerpto.inventory.warehouses.read",
     "zerpto.inventory.warehouses.manage",

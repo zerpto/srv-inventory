@@ -3,4 +3,5 @@
 //! `zerpto_core::http`; the id prefixes are in [`ids`].
 
 pub mod ids;
+pub mod manifest;
 pub mod v1;
