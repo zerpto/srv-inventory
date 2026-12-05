@@ -3,7 +3,7 @@
 | Folder | What |
 | --- | --- |
 | [`service/`](service) | The Rust service (Loco), service name `inventory`: the item catalogue, warehouses, stock and stock reports (only the item catalogue and warehouses are built so far). HTTP `4014`, gRPC `5014`. See its [README](service/README.md) |
-| [`federation/`](federation) | Its federated frontend (port `3014`): the item and warehouse screens and an overview placeholder, which `web.app` shows once the extension is registered in IAM and enabled. It serves the extension's `manifest.yaml`. See its [README](federation/README.md) |
+| [`federation/`](federation) | Its federated frontend (port `3014`): the item and warehouse screens and an overview placeholder, which `web.app` shows once the extension is registered in IAM and enabled. The backend serves the extension's `manifest.yaml`, kept at the root of this repository. See its [README](federation/README.md) |
 
 One git repository covers both. The CI workflows in `.github/` run inside `service/`.
 
@@ -51,19 +51,17 @@ and NATS run outside the container. Settings come from environment variables; th
 address. The backend calls IAM and reference-data over gRPC: set `IAM_GRPC_URL` and
 `REFERENCE_DATA_GRPC_URL`.
 
-Publishing a GitHub release with a version tag (`v1.2.3`) builds the optimised image (`PRODUCTION=true`) for
+Merging the Set Version pull request (see "Commits and versions") and publishing the draft release it leaves, or publishing a GitHub release by hand with a version tag (`v1.2.3`), builds the optimised image (`PRODUCTION=true`) for
 `linux/amd64` and pushes it as `ghcr.io/<owner>/inventory`, tagged `1.2.3`, `1.2` and `latest`
 ([release-build.yaml](.github/workflows/release-build.yaml)). It needs:
 
 - the repository secret `REPO_READ_TOKEN`, a token that can read `srv-core`, `contract-proto`, `web-ui` and `web-sdk`;
 - read access to the packages `baseimg-builder` and `baseimg-runtime` (published by `infra.container`), granted in
   each package's settings;
-- optionally the repository variable `BASE_IMAGE_TAG` to pin the base images to a version (default `0.1.0`).
+- optionally the repository variable `BASE_IMAGE_TAG` to pin the base images to a version (default `0.1.1`).
 
-A push to `main` that changes `service/Cargo.lock`, `federation/pnpm-lock.yaml` or the `Dockerfile` runs the same build
-without publishing, to save the caches (downloads, compiled crates, pnpm store, image layers) that releases start from:
-a release runs on its tag and can only use caches saved on `main`. It can also be started by hand (Actions → Build
-Docker Image → Run workflow).
+The image layers are cached in the registry (`ghcr.io/<owner>/inventory-buildcache:cache`), so no run has to warm a cache
+first. The build can also be started by hand on a tag (Actions → Build Docker Image → Run workflow).
 
 ## Commits and versions
 
@@ -76,11 +74,11 @@ git config core.hooksPath .githooks
 ```
 
 The repository has one version, in `federation/package.json`, `service/Cargo.toml`, `service/migration/Cargo.toml` and
-`service/Cargo.lock` (the manifest takes it from `package.json`). `python3 scripts/version.py set 0.2.0` writes all of
+`service/Cargo.lock` and `manifest.yaml`. `python3 scripts/version.py set 0.2.0` writes all of
 them and `python3 scripts/version.py check` fails if they differ.
 
 On GitHub, run the workflow [Set Version](.github/workflows/version.yaml) with the new version: it opens a pull
 request on `main` from `release/v<version>`. Merging it makes [Tag Version](.github/workflows/tag.yaml) push the tag
-`v<version>`. The tag builds no image; publish the release for that (above). The repository setting "Allow GitHub
+`v<version>`. It also creates a draft GitHub release (generated notes; a version such as `0.2.0-rc.1` is marked as a pre-release). Publishing the draft starts [release-build.yaml](.github/workflows/release-build.yaml), which builds and publishes the image. The repository setting "Allow GitHub
 Actions to create and approve pull requests" must be on, and CI does not start on that pull request by itself (close
 and reopen it).

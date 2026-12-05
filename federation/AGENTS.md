@@ -6,7 +6,7 @@ layout, relation to IAM) and [`web.ui/README.md`](../../web.ui/README.md) (the h
 
 ## Rules
 
-- Stack: Next.js 16 (App Router) serves the manifest and the remote's files on one port; Rsbuild
+- Stack: Next.js 16 (App Router) serves the remote's files on one port; Rsbuild
   with Module Federation 2.0 builds the UI in `remote/` into `public/mf/`. React, TypeScript,
   Tailwind CSS, Headless UI, Heroicons and `@zerpto/ui`.
 - This Next.js version differs from what you may remember: read the matching guide in
@@ -24,10 +24,10 @@ layout, relation to IAM) and [`web.ui/README.md`](../../web.ui/README.md) (the h
   from there too, except in `manifest.yaml`, which writes `inventory` out (the extension key and the
   prefix of its permission and menu keys); it must match `extension.json`.
 - `inventory` is a first-party extension, not a core one: it is registered in IAM and each company
-  can enable or disable it. Nothing registers it yet. `manifest.yaml` here is its only copy. Do not
+  can enable or disable it. Nothing registers it yet. `../manifest.yaml` (served by the backend) is its only copy. Do not
   change IAM from this repository; report it.
 - The manifest declares the `zerpto.inventory.*` permissions and three menu entries, and no events. A new
-  permission goes in `manifest.yaml` and `remote/permissions.ts`, never in Rust or in IAM. Adding
+  permission goes in `../manifest.yaml` and `remote/permissions.ts`, never in Rust or in IAM. Adding
   events or menu entries is a decision to ask about. Permission keys are
   `inventory.{resource}.{action}`, menu keys `inventory.{name}`. The manifest must pass
   `srv.iam/service/src/extensions/manifest_check.rs`; menu icons must exist in

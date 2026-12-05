@@ -80,9 +80,9 @@ needs `zerpto.inventory.items.read` or `.manage`; changing needs `.manage`.
 ## Extension
 
 `inventory` is a first-party IAM extension that each company can enable or disable. Its manifest,
-[`../federation/manifest.yaml`](../federation/manifest.yaml), is the only copy and declares the
-`inventory.*` permissions this service checks (listed in [AGENTS.md](AGENTS.md)). This service has
-no `/manifest.yaml` route.
+[`../manifest.yaml`](../manifest.yaml), is the only copy and declares the
+`inventory.*` permissions this service checks (listed in [AGENTS.md](AGENTS.md)). This service serves it at
+`/manifest.yaml` (`src/http/manifest.rs`).
 
 ## Ports
 
@@ -144,7 +144,7 @@ means this service does not serve it yet, whatever the caller has done.
 
 | Service | Communication | What it needs | Status now |
 | --- | --- | --- | --- |
-| IAM | HTTP `GET /manifest.yaml`, served by [`../federation`](../federation) on port `3014` | The extension's manifest, when it is registered (and on refresh): the `inventory.*` permissions and the Items, Overview and Warehouses menu entries | Stub: served, but `inventory` is not registered in IAM |
+| IAM | HTTP `GET /manifest.yaml`, served by this service on port `4014` | The extension's manifest, when it is registered (and on refresh): the `inventory.*` permissions and the Items, Overview and Warehouses menu entries | Stub: served, but `inventory` is not registered in IAM |
 | web.app | Module Federation (`/mf/mf-manifest.json` from [`../federation`](../federation)) | The screens under `/inventory`: items (`/inventory/items`) and warehouses included | Stub: served, but shown only once the extension is registered and enabled (`web.app`'s own `/catalog/items` and warehouse pages are removed) |
 | web.app | HTTP `GET /v1/inventory/warehouses` | Warehouse pickers and names on its own receipt, delivery, adjustment, transfer, RFQ and report screens, and its setup status | Wired: served here (`web.app` reaches it through the gateway) |
 | web.app | HTTP `GET /v1/catalog/items`, `GET /v1/catalog/items/{id}`, `POST /v1/catalog/items` | Item pickers, names and prices on its document line editors and lookups, quick item creation, and its setup status | Not built on the caller's side: served here, but `web.app` still calls the monolith's `/v1/items` |
@@ -173,7 +173,7 @@ calls go through the host's `apiFetch`.
 | Item form screens | IAM | HTTP `GET /v1/iam/tenant` | The base currency the prices are sent in | Wired |
 | Screens `/inventory/warehouses/new`, `/inventory/warehouses/{id}/edit` | Reference data | HTTP `GET /v1/ref/regions`, `GET /v1/ref/regions/{id}?include=parent...` | The address dropdowns, and rebuilding them when editing | Wired |
 | Screens under `/inventory` | web.app | The extension host contract of `web.ui` (`apiFetch`, `navigate`, `Link`, `permissions`, theme and the side panel's CSS variables) | Loading and showing the screens, signing their requests | Stub: `web.app` shows them once the extension is registered and enabled |
-| Menu entries and permissions of `inventory` | IAM | Extension registration of [`../federation/manifest.yaml`](../federation/manifest.yaml) | Without it IAM grants no `inventory.*` permission and shows no menu entry | Not built: not registered |
+| Menu entries and permissions of `inventory` | IAM | Extension registration of [`../manifest.yaml`](../manifest.yaml) | Without it IAM grants no `inventory.*` permission and shows no menu entry | Not built: not registered |
 | `POST /v1/catalog/items`, `PATCH /v1/catalog/items/{id}`, `POST /v1/inventory/adjustments`, `PATCH /v1/inventory/settings` | Accounting | gRPC `zerpto.accounting.v1` `Accounts/BatchGetAccounts` (contract exists) | `unknown_account`, `account_not_postable`; item account ids are stored unchecked | Not built |
 | `POST /v1/inventory/adjustments/{id}/confirm` | Accounting | gRPC `zerpto.accounting.v1` `Periods/GetPeriodForDate` (contract exists) | `period_closed` | Not built |
 | `POST /v1/inventory/adjustments/{id}/confirm` | Accounting | _TBD_ (no contract) | Book the difference and learn `journal_entry_id` | Not built |
