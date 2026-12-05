@@ -52,7 +52,7 @@ address. The backend calls IAM and reference-data over gRPC: set `IAM_GRPC_URL` 
 `REFERENCE_DATA_GRPC_URL`.
 
 Merging the Set Version pull request (see "Commits and versions") and publishing the draft release it leaves, or publishing a GitHub release by hand with a version tag (`v1.2.3`), builds the optimised image (`PRODUCTION=true`) for
-`linux/amd64` and pushes it as `ghcr.io/<owner>/inventory`, tagged `1.2.3`, `1.2` and `latest`
+`linux/amd64` and `linux/arm64` and pushes it as `ghcr.io/<owner>/inventory`, tagged `1.2.3`, `1.2` and `latest`
 ([release-build.yaml](.github/workflows/release-build.yaml)). It needs:
 
 - the repository secret `REPO_READ_TOKEN`, a token that can read `srv-core`, `contract-proto`, `web-ui` and `web-sdk`;
@@ -60,7 +60,7 @@ Merging the Set Version pull request (see "Commits and versions") and publishing
   each package's settings;
 - optionally the repository variable `BASE_IMAGE_TAG` to pin the base images to a version (default `0.1.1`).
 
-The image layers are cached in the registry (`ghcr.io/<owner>/inventory-buildcache:cache`), so no run has to warm a cache
+The image layers are cached in the registry (`ghcr.io/<owner>/inventory-buildcache` (one tag per architecture)), so no run has to warm a cache
 first. The build can also be started by hand on a tag (Actions → Build Docker Image → Run workflow).
 
 ## Commits and versions
