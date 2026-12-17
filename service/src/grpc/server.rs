@@ -4,9 +4,15 @@ use zerpto_core::{
     grpc::{health::HealthService, pb::health_v1::health_server::HealthServer},
     settings::CoreSettings,
 };
-use zerpto_proto::inventory::v1::{items_server::ItemsServer, warehouses_server::WarehousesServer};
+use zerpto_proto::inventory::v1::{
+    items_server::ItemsServer, stock_postings_server::StockPostingsServer,
+    stock_server::StockServer, warehouses_server::WarehousesServer,
+};
 
-use super::{items::ItemsService, warehouses::WarehousesService};
+use super::{
+    items::ItemsService, stock::StockService, stock_postings::StockPostingsService,
+    warehouses::WarehousesService,
+};
 
 /// Serves this service's gRPC API until the process stops. Add each service
 /// this one owns with another `.add_service(...)` below.
@@ -25,6 +31,10 @@ pub async fn serve(ctx: AppContext) -> Result<()> {
         }))
         .add_service(ItemsServer::new(ItemsService::new(ctx.db.clone())))
         .add_service(WarehousesServer::new(WarehousesService::new(
+            ctx.db.clone(),
+        )))
+        .add_service(StockServer::new(StockService::new(ctx.db.clone())))
+        .add_service(StockPostingsServer::new(StockPostingsService::new(
             ctx.db.clone(),
         )))
         .serve(addr)

@@ -2,12 +2,14 @@
 
 mod alt_unit;
 mod changes;
+mod cost;
 mod default_unit;
 mod error;
 mod failure;
 mod fields;
 mod filter;
 mod item_type;
+mod lock;
 mod model;
 mod new_item;
 mod new_unit;

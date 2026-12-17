@@ -16,7 +16,10 @@ This is `service/`: run its commands from here. The frontend is in
 The API this service implements is specified in
 [`contract.openapi/specs/services/inventory.yaml`](../../contract.openapi/specs/services/inventory.yaml).
 The spec is the source of truth: change it first, then the code. Implemented so
-far: items and warehouses (below). Nothing else of it is.
+far: items and warehouses (below). Nothing else of it is. Stock levels and
+movements exist as tables, filled only by the gRPC stock postings of
+fulfillment (see "gRPC served to other services"); no REST endpoint reads
+them yet.
 
 ## Items
 
@@ -52,9 +55,9 @@ needs `zerpto.inventory.items.read` or `.manage`; changing needs `.manage`.
 | --- | --- |
 | `unknown_account`, `account_not_postable` for a well-formed account id | Accounting is not asked (`Accounts/BatchGetAccounts`). Only the shape of the id is checked |
 | Tax rates | No `tax_rate_id` can be checked, so each is `unknown_tax_rate`, as in the monolith. There is no column for it |
-| `409 item_has_stock` on `DELETE` | Stock is not ported, so `DELETE` archives without a check. Add it in `models/items/model.rs` (`archive`) |
+| `409 item_has_stock` on `DELETE` | `DELETE` archives without a check. Stock levels now exist (`models/stock_levels/`); add the check in `models/items/model.rs` (`archive`) |
 | `unit_locked` on `PATCH` | There is no stock or document here, so the base unit can always change |
-| Average cost | The monolith's `items.average_cost` comes with stock |
+| Average cost in the API | `items.average_cost` is kept (folded by goods receipt postings) but no REST answer shows it yet |
 
 ## Warehouses
 
@@ -75,7 +78,7 @@ needs `zerpto.inventory.items.read` or `.manage`; changing needs `.manage`.
 
 | Not built yet | Detail |
 | --- | --- |
-| `409 warehouse_not_empty` on `DELETE` | The spec refuses to archive a warehouse that still holds stock. Stock is not ported, so `DELETE` archives without a check, as the monolith does. Add it in `models/warehouses/model.rs` (`archive`) when stock is ported |
+| `409 warehouse_not_empty` on `DELETE` | The spec refuses to archive a warehouse that still holds stock. `DELETE` archives without a check, as the monolith does. Stock levels now exist; add it in `models/warehouses/model.rs` (`archive`) |
 
 ## Extension
 
@@ -133,9 +136,11 @@ The gRPC contracts live in `contract.proto`; peers are reached through the
 frontend in [`../federation`](../federation) are listed here too. Keep both
 tables current when a call is added or removed.
 
-Events: none. The service publishes no event and consumes none. Items and
-warehouses have no event in the monolith or in the contracts, and the manifest
-declares no topic.
+Events: none. The service publishes no event and consumes none. Items,
+warehouses and stock postings have no event in the monolith or in
+`contract.event` (which defines no `inventory` event), and the manifest
+declares no topic. Fulfillment publishes `goods_receipt.posted` and
+`delivery.posted` itself, with the movements this service answered.
 
 ### Services that depend on this service
 
@@ -149,10 +154,10 @@ means this service does not serve it yet, whatever the caller has done.
 | web.app | HTTP `GET /v1/inventory/warehouses` | Warehouse pickers and names on its own receipt, delivery, adjustment, transfer, RFQ and report screens, and its setup status | Wired: served here (`web.app` reaches it through the gateway) |
 | web.app | HTTP `GET /v1/catalog/items`, `GET /v1/catalog/items/{id}`, `POST /v1/catalog/items` | Item pickers, names and prices on its document line editors and lookups, quick item creation, and its setup status | Not built on the caller's side: served here, but `web.app` still calls the monolith's `/v1/items` |
 | Order | gRPC `zerpto.inventory.v1` `Items/BatchGetItems` | On order create, on `PATCH` when `lines` name items, and on sales order confirm: items exist and are active, their purchase or sales account, and whether they are stocked | Wired on this side (`src/grpc/items.rs`); the order service already calls it |
-| Order | gRPC `zerpto.inventory.v1` `Stock/BatchGetStockOnHand` | On sales order confirm, for stocked items: quantity on hand, for `insufficient_stock` | Not built (the order service already calls it) |
-| Fulfillment | gRPC `zerpto.inventory.v1` `Warehouses/GetWarehouse` | The warehouse of a goods receipt or delivery exists and is not archived | Wired on this side (`src/grpc/warehouses.rs`); the caller is being built |
-| Fulfillment | gRPC `zerpto.inventory.v1` `Items/BatchGetItems` | The items of receipt and delivery lines | Wired on this side (`src/grpc/items.rs`); the caller is being built |
-| Fulfillment | gRPC `zerpto.inventory.v1` `StockPostings/PostStockMovements` | On goods receipt and delivery confirm: move the stock, update average cost on receipts, refuse on insufficient stock, and return the cost of each movement | Not built (the caller is being built) |
+| Order | gRPC `zerpto.inventory.v1` `Stock/BatchGetStockOnHand` | On sales order confirm, for stocked items: quantity on hand, for `insufficient_stock` | Wired on this side (`src/grpc/stock.rs`); the order service already calls it. Stock only comes from fulfillment's postings so far |
+| Fulfillment | gRPC `zerpto.inventory.v1` `Warehouses/GetWarehouse` | The warehouse of a goods receipt or delivery exists and is not archived | Wired (`src/grpc/warehouses.rs`); fulfillment calls it (`src/grpc/peers/warehouse.rs`) |
+| Fulfillment | gRPC `zerpto.inventory.v1` `Items/BatchGetItems` | The items of receipt and delivery lines | Wired (`src/grpc/items.rs`); fulfillment calls it (`src/grpc/peers/items.rs`) |
+| Fulfillment | gRPC `zerpto.inventory.v1` `StockPostings/PostStockMovements` | On goods receipt and delivery confirm: move the stock, update average cost on receipts, refuse on insufficient stock, and return the cost of each movement | Wired (`src/grpc/stock_postings.rs`, `models/stock_postings/`); fulfillment calls it (`src/grpc/peers/post_stock_movements.rs`) |
 | Accounting | _TBD_ (no contract) | Per the REST spec, stocked expense and income lines move stock and book to the inventory settings' accounts; `StockSourceType` has no value for them | Not built: mechanism not decided |
 
 ### Services this service depends on
@@ -186,8 +191,10 @@ calls go through the host's `apiFetch`.
 
 The contracts are in `contract.proto`, `proto/zerpto/inventory/v1/`; the proto
 comments are authoritative and this is their summary. `Items/BatchGetItems`
-(`src/grpc/items.rs`) and `Warehouses/GetWarehouse` (`src/grpc/warehouses.rs`)
-are served, with the health service; the rest is to build.
+(`src/grpc/items.rs`), `Warehouses/GetWarehouse` (`src/grpc/warehouses.rs`),
+`Stock/BatchGetStockOnHand` (`src/grpc/stock.rs`) and
+`StockPostings/PostStockMovements` (`src/grpc/stock_postings.rs`) are served,
+with the health service.
 
 For all of them: ids are plain UUIDs and `tenant_id` is explicit. An unknown id
 is a normal answer, not a gRPC error; status codes are for infrastructure
@@ -213,11 +220,12 @@ factors are decimal strings.
 
 ### `Stock/BatchGetStockOnHand`
 
-- Read only, from live data. At most 500 ids, without duplicates.
+- Served. Read only, from live data. At most 500 ids, without duplicates.
 - Quantity summed over all warehouses, two decimals, possibly negative. Open
   orders are not subtracted.
-- At most one entry per item; an item with no stock or unknown to the tenant may
-  be left out and counts as zero.
+- At most one entry per item; an item with no stock or unknown to the tenant is
+  left out and counts as zero. A malformed id (or tenant id) is left out too;
+  more than 500 ids is `INVALID_ARGUMENT`.
 
 ### `Warehouses/GetWarehouse`
 
@@ -228,7 +236,8 @@ factors are decimal strings.
 
 ### `StockPostings/PostStockMovements`
 
-- Applies all movements of one source document to one warehouse, or none, and
+- Served (`src/grpc/stock_postings.rs` reads the request,
+  `models/stock_postings/` applies it). Applies all movements of one source document to one warehouse, or none, and
   for a receipt updates average cost.
 - Idempotency: `(tenant_id, source_type, source_id)` is applied at most once,
   also under concurrent calls. The same request again changes nothing and returns
@@ -258,6 +267,34 @@ factors are decimal strings.
   per item, with the total requested over all its lines, positive, and the
   quantity on hand), `UNKNOWN_WAREHOUSE`, `UNKNOWN_ITEM` (lists
   `unknown_item_ids`). Each detail list is set only for its own outcome.
+
+How it is built:
+
+- Checked in this order: field rules (`INVALID_ARGUMENT`: a malformed or
+  prefixed id, tenant included, an unspecified source type, a date that is not
+  `YYYY-MM-DD`, more than 500 lines, a zero or wrongly signed quantity, more
+  than two decimals, a `unit_cost` on a delivery, a negative one or more than
+  four decimals); then an applied source (replay or `SOURCE_CONFLICT`); then
+  the warehouse; then the items (unknown ones in the order they first appear);
+  then, on a delivery, the stock of each stocked item over all its lines.
+- One transaction. It first takes a Postgres advisory lock on
+  `(tenant_id, source_type, source_id)`, so calls for one source run one after
+  the other and the second replays what the first committed; the unique index
+  on `stock_postings` is the last guard. It then locks the request's items
+  (`SELECT ... FOR UPDATE`, in id order), under which the on-hand check, the
+  average-cost fold and the balance change of each item happen. Anything else
+  that changes stock (adjustments, transfers, when ported) must take the same
+  item locks.
+- A refusal rolls back, so nothing is recorded. `POSTED` writes the balances
+  (`stock_levels`), one ledger row per stocked line (`stock_movements`, type
+  `receipt` or `delivery`, with `running_quantity` and `unit_cost`) and one
+  `stock_postings` row holding the request (date, warehouse, lines written in
+  a fixed form, so `"10"` and `"10.00"` are the same quantity) and the answer.
+- Average cost: ported from the monolith (`items.average_cost`, four decimals,
+  `ROUND` in Postgres). When the tenant holds nothing (or less) of the item
+  before the line, the average becomes the line's cost. A delivery is valued at
+  the average; an item whose average is still zero answers no `unit_cost` and
+  no `value`, as the monolith's adjustments did.
 
 ## The HTTP layer
 
@@ -331,8 +368,6 @@ are unique across all services.
 - **Query-string dates and timestamps:** `filters::QueryParam::new(value, name, code).timestamp()` / `.date()`.
 - **Money and quantity:** strings, never floats; see `helpers::{format_amount,
   format_price, format_quantity, parse_amount}`.
-- **Uploads and downloads:** `storage::uploads::MultipartFiles`, `storage::sniff::Sniffed`,
-  `storage::file_links::FileLinks` (feature `storage`).
 
 ### Testing an endpoint
 
@@ -354,5 +389,5 @@ gRPC: see `tests/requests/support/` (IAM on `18814`, reference-data on `18815`),
 ## More
 
 - [AGENTS.md](AGENTS.md): architecture, rules and every building block (events,
-  queue jobs, scheduler, storage, relay, Sentry).
+  queue jobs, scheduler, relay, Sentry).
 - [Loco documentation](https://loco.rs/docs/)

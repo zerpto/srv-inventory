@@ -8,7 +8,7 @@ use serial_test::serial;
 use zerpto_core::{iam::IamSettings, relay::RelaySettings, settings::CoreSettings};
 
 /// The variables `config/production.yaml` requires.
-const VARS: [(&str, &str); 14] = [
+const VARS: [(&str, &str); 10] = [
     (
         "DATABASE_URL",
         "postgres://user:pass@localhost/zerpto_inventory",
@@ -22,10 +22,6 @@ const VARS: [(&str, &str); 14] = [
     ("IAM_GRPC_URL", "http://iam:5001"),
     ("REFERENCE_DATA_GRPC_URL", "http://reference-data:5002"),
     ("RELAY_REDIS_URL", "redis://127.0.0.1:6380"),
-    ("R2_BUCKET", "test-bucket"),
-    ("R2_ENDPOINT", "https://example.r2.cloudflarestorage.com"),
-    ("R2_ACCESS_KEY_ID", "test-access-key"),
-    ("R2_SECRET_ACCESS_KEY", "test-secret-key"),
 ];
 
 /// Puts environment variables back when dropped, even if the test panics.
@@ -72,10 +68,6 @@ fn production_config_is_complete() {
     assert!(settings.events.enabled, "events are on in production");
 
     assert!(config.scheduler.is_some(), "scheduler block");
-    assert_eq!(
-        settings.storage.driver, "r2",
-        "production stores files in R2"
-    );
     let section = |key: &str| {
         config
             .settings

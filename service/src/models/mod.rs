@@ -13,4 +13,7 @@
 pub mod _entities;
 pub mod address;
 pub mod items;
+pub mod stock_levels;
+pub mod stock_movements;
+pub mod stock_postings;
 pub mod warehouses;

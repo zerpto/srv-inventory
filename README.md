@@ -19,6 +19,16 @@ docker build --secret id=GIT_AUTH_TOKEN -t zerpto/inventory:dev .               
 docker build --secret id=GIT_AUTH_TOKEN --build-arg PRODUCTION=true -t zerpto/inventory:<version> .  # release
 ```
 
+Or use the [Makefile](Makefile) (`make help`):
+
+```sh
+make build-dev     # fast build, tag zerpto/inventory:dev
+make build-prod    # release build, tag zerpto/inventory:<version> (from scripts/version.py)
+```
+
+Shared code comes from GitHub at the versions in `service/Cargo.lock` and `federation/pnpm-lock.yaml`. The GitHub
+token comes from `GIT_AUTH_TOKEN` or the file `GIT_AUTH_TOKEN_FILE`.
+
 The packages are private, so log in to the registry once (`docker login ghcr.io` with a token that can read packages).
 To build on local bases instead, build them from `infra.container` (`docker buildx bake`, tagged `:dev`) and pass
 `--build-arg BUILDER_IMAGE=zerpto/baseimg-builder:dev --build-arg RUNTIME_IMAGE=zerpto/baseimg-runtime:dev`.

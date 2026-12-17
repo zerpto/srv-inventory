@@ -30,6 +30,10 @@ pub struct Model {
     pub default_warehouse_id: Option<Uuid>,
     pub sales_account_id: Option<Uuid>,
     pub purchase_account_id: Option<Uuid>,
+    /// Moving average cost over every warehouse, four decimals; zero until a
+    /// receipt brings a cost.
+    #[sea_orm(column_type = "Decimal(Some((19, 4)))")]
+    pub average_cost: Decimal,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
