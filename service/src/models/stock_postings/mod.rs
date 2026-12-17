@@ -1,7 +1,9 @@
-//! Stock movements of other services' documents (fulfillment's goods receipts
-//! and deliveries), applied through `StockPostings/PostStockMovements`: all
-//! lines of one source or none, at most once per source. Each applied source
-//! keeps its request and its answer, so a retry gets the first answer back.
+//! Stock movements of other services' documents.
+//!
+//! Fulfillment's goods receipts and deliveries, applied through
+//! `StockPostings/PostStockMovements`: all lines of one source or none, at
+//! most once per source. Each applied source keeps its request and its
+//! answer, so a retry gets the first answer back.
 
 mod format_cost;
 mod in_first_order;

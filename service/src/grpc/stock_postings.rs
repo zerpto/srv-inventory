@@ -55,6 +55,8 @@ fn answer(posted: PostingOutcome) -> PostStockMovementsResponse {
     }
 }
 
+/// The `StockPostings` gRPC service.
+///
 /// A request that breaks a field rule is `INVALID_ARGUMENT`; every refusal is
 /// a normal answer with its outcome; a failed query is `INTERNAL`, after
 /// which the caller repeats the same request to learn whether it applied.

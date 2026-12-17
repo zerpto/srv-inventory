@@ -50,7 +50,7 @@ impl ActiveModelBehavior for ActiveModel {
 
 /// A stored value that cannot be read back: the row was written by this
 /// service, so it is a bug, not a caller's mistake.
-fn unreadable(err: serde_json::Error) -> ModelError {
+fn unreadable(err: &serde_json::Error) -> ModelError {
     tracing::error!(error = %err, "a stored stock posting cannot be read");
     ModelError::msg("a stored stock posting cannot be read")
 }
@@ -104,13 +104,13 @@ impl Model {
     /// answer when the request is the same, however stock moved since.
     fn replay(&self, new: &NewPosting, lines: &[StoredLine]) -> ModelResult<PostingOutcome> {
         let stored: Vec<StoredLine> =
-            serde_json::from_value(self.lines.clone()).map_err(unreadable)?;
-        if self.posting_date != new.date || self.warehouse_id != new.warehouse_id || stored != lines
-        {
+            serde_json::from_value(self.lines.clone()).map_err(|err| unreadable(&err))?;
+        let (date, warehouse_id) = (new.date, new.warehouse_id);
+        if self.posting_date != date || self.warehouse_id != warehouse_id || stored != lines {
             return Ok(PostingOutcome::SourceConflict);
         }
         let movements: Vec<PostedMovement> =
-            serde_json::from_value(self.movements.clone()).map_err(unreadable)?;
+            serde_json::from_value(self.movements.clone()).map_err(|err| unreadable(&err))?;
         Ok(PostingOutcome::Posted(movements))
     }
 
