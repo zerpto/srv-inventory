@@ -5,8 +5,12 @@
 //! `contract.proto`), never copied here.
 
 pub mod items;
+pub mod parse_decimal;
 pub mod parse_id;
+pub mod read_posting;
 pub mod regions;
 pub mod server;
+pub mod stock;
+pub mod stock_postings;
 pub mod tenants;
 pub mod warehouses;
