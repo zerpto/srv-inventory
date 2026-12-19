@@ -26,6 +26,11 @@ impl Tenants for Currencies {
         Ok(Response::new(GetTenantResponse {
             found: currency.is_some(),
             base_currency: currency.map_or_else(String::new, ToString::to_string),
+            timezone: if currency.is_some() {
+                "Asia/Jakarta".to_string()
+            } else {
+                String::new()
+            },
         }))
     }
 }
