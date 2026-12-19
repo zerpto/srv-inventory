@@ -40,6 +40,27 @@ impl Model {
             .await?)
     }
 
+    /// The tenant's warehouses among `ids`, archived ones included. An id the
+    /// tenant does not have is left out.
+    ///
+    /// # Errors
+    ///
+    /// When the query fails.
+    pub async fn find_many_in_tenant<C: ConnectionTrait>(
+        db: &C,
+        tenant_id: Uuid,
+        ids: Vec<Uuid>,
+    ) -> ModelResult<Vec<Self>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(Entity::find()
+            .filter(Column::TenantId.eq(tenant_id))
+            .filter(Column::Id.is_in(ids))
+            .all(db)
+            .await?)
+    }
+
     /// A page of the tenant's warehouses by code, optionally only those with
     /// `status`.
     ///

@@ -7,8 +7,8 @@ use tonic::{Request, Response, Status};
 use zerpto_proto::{
     common::v1::Address,
     inventory::v1::{
-        warehouses_server::Warehouses, GetWarehouseRequest, GetWarehouseResponse, Warehouse,
-        WarehouseStatus,
+        warehouses_server::Warehouses, BatchGetWarehousesRequest, BatchGetWarehousesResponse,
+        GetWarehouseRequest, GetWarehouseResponse, Warehouse, WarehouseStatus,
     },
 };
 
@@ -31,6 +31,21 @@ impl From<address::Address> for Address {
     }
 }
 
+/// The most warehouse ids one `BatchGetWarehouses` call may ask about.
+const MAX_WAREHOUSE_IDS: usize = 100;
+
+/// The warehouse as the contract describes it.
+fn describe(warehouse: warehouses::Model) -> Warehouse {
+    let address = warehouse.address().map(Address::from);
+    Warehouse {
+        warehouse_id: warehouse.id.to_string(),
+        code: warehouse.code,
+        name: warehouse.name,
+        address,
+        created_at: Some(SystemTime::from(warehouse.created_at).into()),
+    }
+}
+
 /// The answer for a warehouse the tenant has.
 fn found(warehouse: warehouses::Model) -> GetWarehouseResponse {
     let status = if warehouse.status == warehouses::WarehouseStatus::Archived.as_str() {
@@ -38,16 +53,9 @@ fn found(warehouse: warehouses::Model) -> GetWarehouseResponse {
     } else {
         WarehouseStatus::Active
     };
-    let address = warehouse.address().map(Address::from);
     GetWarehouseResponse {
         status: status.into(),
-        warehouse: Some(Warehouse {
-            warehouse_id: warehouse.id.to_string(),
-            code: warehouse.code,
-            name: warehouse.name,
-            address,
-            created_at: Some(SystemTime::from(warehouse.created_at).into()),
-        }),
+        warehouse: Some(describe(warehouse)),
     }
 }
 
@@ -92,5 +100,36 @@ impl Warehouses for WarehousesService {
                 Status::internal("The warehouse could not be read.")
             })?;
         Ok(Response::new(warehouse.map_or_else(not_found, found)))
+    }
+
+    async fn batch_get_warehouses(
+        &self,
+        request: Request<BatchGetWarehousesRequest>,
+    ) -> Result<Response<BatchGetWarehousesResponse>, Status> {
+        let request = request.into_inner();
+        if request.warehouse_ids.len() > MAX_WAREHOUSE_IDS {
+            return Err(Status::invalid_argument(
+                "warehouse_ids must hold at most 100 ids",
+            ));
+        }
+        let Some(tenant_id) = parse_id(&request.tenant_id) else {
+            return Ok(Response::new(BatchGetWarehousesResponse {
+                warehouses: Vec::new(),
+            }));
+        };
+        let ids = request
+            .warehouse_ids
+            .iter()
+            .filter_map(|id| parse_id(id))
+            .collect();
+        let found = warehouses::Model::find_many_in_tenant(&self.db, tenant_id, ids)
+            .await
+            .map_err(|err| {
+                tracing::error!(error = %err, "batch_get_warehouses query failed");
+                Status::internal("The warehouses could not be read.")
+            })?;
+        Ok(Response::new(BatchGetWarehousesResponse {
+            warehouses: found.into_iter().map(describe).collect(),
+        }))
     }
 }
